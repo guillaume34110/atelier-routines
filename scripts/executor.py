@@ -25,6 +25,7 @@ import wave
 import zipfile
 
 import routines
+import usage
 
 MAX_INPUT = 8 * 1024 * 1024
 MAX_CAPTURE = 256 * 1024
@@ -260,7 +261,8 @@ def forbidden(path):
         name = part.casefold()
         if (name in {'.git', '.ssh', '.codex', '.aws', '.gnupg', '.npmrc', '.pypirc', '.netrc', '.git-credentials', '.s3cfg'} or name == 'claude.md' or name.startswith(('.env', 'id_rsa', 'id_ed25519'))
                 or any(word in name for word in ('secret', 'credential', 'token'))
-                or name.endswith(('.pem', '.key', '.p12', '.pfx'))):
+                or name in {'.kube', '.docker', '.azure', '.boto', 'id_ecdsa', 'id_dsa'}
+                or name.endswith(('.pem', '.key', '.p12', '.pfx', '.sqlite3', '.sqlite3-wal', '.sqlite3-shm'))):
             return True
     return False
 
@@ -356,8 +358,7 @@ def read_file(project, name, limit=MAX_INPUT):
 
 
 def redact(text):
-    text = re.sub(r'(?i)\b(authorization|password|passwd|secret|token|api[_-]?key)\b[\s"\x27:=]+\S+', r'\1=[REDACTED]', str(text))
-    return re.sub(r'\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]+)\b', '[REDACTED]', text)
+    return usage.mask_credentials(str(text), '[REDACTED]')
 
 
 def capture(argv, cwd, timeout=12, limit=MAX_CAPTURE, payload=None, group=False, credentials=None):

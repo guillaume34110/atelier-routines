@@ -3,12 +3,50 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 import routines
+import executor
+import usage
+import security_check
+
+
+class SecurityTest(unittest.TestCase):
+    def test_credentials_stay_out_of_receipts_and_usage(self):
+        for value in ('Authorization: Bearer canary', 'Authorization: Basic canary',
+                      'Cookie: session=one; second=canary', 'Bearer canary', 'GH_TOKEN=canary',
+                      'https://user:canary@example.invalid/', 'client_secret="first canary"',
+                      '{"access_token": "first canary"}', r'password="first \" canary"',
+                      "passwd='first canary", 'X-API-Key: canary'):
+            with self.subTest(value=value):
+                for formatter in (executor.redact, usage.instruction):
+                    result = formatter('error ' + value)
+                    self.assertIn('error', result)
+                    self.assertNotIn('canary', result)
+        self.assertEqual(executor.redact('error in parser at line 8'), 'error in parser at line 8')
+
+    def test_protected_files(self):
+        for path in ('.kube/config', '.docker/config.json', '.azure/profile', 'data/events.sqlite3-wal',
+                     'events.sqlite3', 'keys/id_ecdsa', 'id_dsa', '.boto'):
+            self.assertTrue(executor.forbidden(path), path)
+
+    def test_public_summary_omits_diagnostics_and_runs_both_checks(self):
+        with tempfile.TemporaryDirectory(dir=os.environ['TASK_WORKSPACE']) as directory, \
+                patch.dict(os.environ, TASK_WORKSPACE=directory), contextlib.redirect_stdout(io.StringIO()) as out:
+            with patch.object(security_check.subprocess, 'run', side_effect=[
+                    subprocess.TimeoutExpired(['canary'], 180), subprocess.CompletedProcess([], 0)]) as run:
+                self.assertEqual(security_check.main(), 1)
+                self.assertEqual(run.call_count, 2)
+                self.assertIn('--strict', run.call_args_list[0].args[0])
+                self.assertIn('--redact', run.call_args_list[1].args[0])
+            report = (Path(directory) / 'security-summary.json').read_text()
+            self.assertEqual(out.getvalue(), report)
+            self.assertEqual(json.loads(report), {'passed': False, 'checks': {
+                'locked_dependencies': 'TimeoutExpired', 'git_history_secrets': 0}})
 
 
 class RoutinesTest(unittest.TestCase):

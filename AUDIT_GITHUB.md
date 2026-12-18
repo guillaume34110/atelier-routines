@@ -28,27 +28,27 @@ Points solides à conserver : paramètres fermés, commandes sans shell fourni p
 ### Indispensable
 
 1. **Aucun lien entre dépôt, compte et droits.**
-   - **Rôle :** identifier le dépôt avant une action GitHub. [Le schéma actuel](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/executor.py:77) ne couvre que les références Git ; [le catalogue](/Users/guillaumegaillard/Documents/ChatGPT/Routines/references/catalogue.json:629) demande ensuite de choisir la bonne connexion.
+   - **Rôle :** identifier le dépôt avant une action GitHub. [Le schéma actuel](scripts/executor.py#L77) ne couvre que les références Git ; [le catalogue](references/catalogue.json#L629) demande ensuite de choisir la bonne connexion.
    - **Problème :** `gh auth status` expose un compte actif, `guillaume-rebaze`. Le connecteur renvoie le même login. Les deux accès donnent `pull=true`, `push=false`, `admin=false` pour ce dépôt. L'écriture ne peut donc pas aboutir avec ces accès.
    - **Correction :** une routine de contexte résout le dépôt, le compte configuré, l'identité réellement authentifiée et les droits nécessaires avant l'action. Elle renvoie un blocage précis si le compte manque.
    - **Sans correction :** chaque chat doit redécouvrir les comptes et les permissions, puis échouer sur les mêmes prérequis.
 
 2. **`git.remote` perd la destination de poussée lorsqu'elle diffère de celle de lecture.**
-   - **Rôle :** identifier les dépôts distants. [Le parseur](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/executor.py:513) parcourt `git remote -v` et ignore toute nouvelle ligne portant un nom de remote déjà vu.
+   - **Rôle :** identifier les dépôts distants. [Le parseur](scripts/executor.py#L513) parcourt `git remote -v` et ignore toute nouvelle ligne portant un nom de remote déjà vu.
    - **Problème :** avec `origin` en lecture sur un dépôt et un `pushurl` sur un fork ou un autre compte, seule la première URL est conservée. Le résultat ne distingue pas les deux destinations.
-   - **Correction :** conserver séparément toutes les destinations de lecture et de poussée, normaliser le dépôt et refuser une écriture ambiguë. Étendre [le test existant](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/test_expanded.py:87) au cas de destinations différentes.
+   - **Correction :** conserver séparément toutes les destinations de lecture et de poussée, normaliser le dépôt et refuser une écriture ambiguë. Étendre [le test existant](scripts/test_expanded.py#L87) au cas de destinations différentes.
    - **Sans correction :** un futur automatisme peut choisir le mauvais dépôt ou le mauvais compte pour pousser ou créer une PR.
 
 ### À traiter dans ce chantier
 
 3. **Les routines de PR sont des instructions à réinterpréter.**
-   - **Rôle :** création, contrôles, protections et fusion. Les entrées existent déjà dans [le catalogue](/Users/guillaumegaillard/Documents/ChatGPT/Routines/references/catalogue.json:558).
+   - **Rôle :** création, contrôles, protections et fusion. Les entrées existent déjà dans [le catalogue](references/catalogue.json#L558).
    - **Problème :** `git.pr-create`, `git.pr-checks`, `git.protection`, `git.merge` et `git.integration` n'ont pas de schéma exécutable. L'appel réel à `git.protection` a retourné `guided`, avec une phrase de procédure.
    - **Correction :** implémenter ces IDs derrière un adaptateur GitHub commun, avec paramètres fermés, contexte vérifié et reprises connues. Conserver la revue humaine ou par modèle pour le contenu du code.
    - **Sans correction :** le modèle reconstruit les commandes, les appels API, les contrôles et leur enchaînement à chaque demande.
 
 4. **La réduction des réponses rend certaines inspections difficiles à exploiter.**
-   - **Rôle :** limiter le volume retourné. [La fonction `compact`](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/executor.py:927) remplace les détails par une chaîne JSON coupée à 500 caractères.
+   - **Rôle :** limiter le volume retourné. [La fonction `compact`](scripts/executor.py#L927) remplace les détails par une chaîne JSON coupée à 500 caractères.
    - **Problème :** la recherche `github` a renvoyé 16 occurrences mais un aperçu coupé au milieu d'un objet. Le JSON extérieur reste valide ; l'aperçu intérieur ne constitue plus une liste exploitable.
    - **Correction :** renvoyer quelques résultats structurés, les états et le résumé nécessaires à la décision suivante ; signaler la suite disponible dans la preuve, accessible avec `executions.inspect`.
    - **Sans correction :** le client doit relire une preuve ou refaire une extraction pour obtenir des informations pourtant déjà calculées.
@@ -92,8 +92,8 @@ Créer un seul adaptateur, `scripts/github.py`, pour les appels fixes à `gh`, l
 Les modifications doivent aussi couvrir :
 
 - le filtrage d'environnement de `capture`, qui retire actuellement `GH_TOKEN` : injection privée et limitée à l'adaptateur, sans paramètre d'environnement arbitraire ;
-- [l'autorisation des recettes](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/workflows.py:112), pour empêcher qu'un nouveau schéma d'écriture devienne automatiquement composable ;
-- [les annotations MCP](/Users/guillaumegaillard/Documents/ChatGPT/Routines/scripts/mcp_server.py:29), actuellement fixées à `openWorldHint=False` et `destructiveHint=False`, pour décrire honnêtement les nouvelles capacités réseau et d'écriture ;
+- [l'autorisation des recettes](scripts/workflows.py#L112), pour empêcher qu'un nouveau schéma d'écriture devienne automatiquement composable ;
+- [les annotations MCP](scripts/mcp_server.py#L29), actuellement fixées à `openWorldHint=False` et `destructiveHint=False`, pour décrire honnêtement les nouvelles capacités réseau et d'écriture ;
 - les tests de transport CLI/MCP, les déclencheurs du catalogue, la documentation et la vérification de l'installation.
 
 Ordre utile : contexte des comptes et destinations Git, puis lecture des PR/contrôles/protections, puis création et fusion avec reprise. Le chantier ne demande ni nouveau modèle, ni nouvelle base de credentials, ni ordonnanceur supplémentaire.

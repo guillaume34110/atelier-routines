@@ -18,7 +18,7 @@ Audit du dépôt Routines à la révision `10ad2d2758146fb9e4b835bce53e502de034a
 
 L’inspection couvre les deux outils MCP, le catalogue, l’exécuteur, les recettes, le suivi d’exécution, le routage, les hooks d’attente, le cycle VPS, le benchmark existant et les workflows CI. Il s’agit d’un audit de conception et de traces, sans exécution de la suite de tests. Les reçus historiques de vérification ne valent pas validation de la présente révision.
 
-Le projet de référence confirmé est `/Users/guillaumegaillard/Documents/perso/tacticfront`. Les inspections MCP et la lecture context-mode étaient limitées au projet Routines ; la lecture ciblée des sources autorisées a ensuite permis la comparaison de la section 13, sans élargir ces outils. Elle porte sur le code et la documentation locale, pas sur une nouvelle exécution des campagnes ni sur la vérification de tous leurs artefacts. Les poids jouables n’ont pas été chargés ou modifiés.
+Le projet de référence confirmé est `tacticfront`. Les inspections MCP et la lecture context-mode étaient limitées au projet Routines ; la lecture ciblée des sources autorisées a ensuite permis la comparaison de la section 13, sans élargir ces outils. Elle porte sur le code et la documentation locale, pas sur une nouvelle exécution des campagnes ni sur la vérification de tous leurs artefacts. Les poids jouables n’ont pas été chargés ou modifiés.
 
 L’inventaire du dossier parent ChatGPT a été partiel ; aucune conclusion d’exhaustivité n’en est tirée. L’inventaire propre à Routines a renvoyé 40 fichiers sans signal de parcours partiel. Certains retours MCP étaient raccourcis : les sources et les preuves utiles ont été consultées séparément, sans traiter leur aperçu comme un contenu complet.
 

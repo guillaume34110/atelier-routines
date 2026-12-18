@@ -8,7 +8,7 @@ Sur le benchmark1000 cas, avec confiance minimale0,99, d1 peut prendre240 décis
 
 Les1000 cas sont complets : d1 BF16899/1000, Sol low902/1000, Sol high902/1000. d1 combine775 cas CPU et225 cas Metal ; sa latence agrégée ne représente pas un seul serveur. Sol passe par Codex et inclut son contexte/cache. Le gain net réel doit aussi déduire le pilotage LLM et la préparation des requêtes ; il peut être inférieur, voire nul sur une petite tâche. Le corpus public anglais mesure des choix fermés et de la lecture de graphiques, pas l'exécution autonome d'outils ou tes tâches métier réelles.
 
-Sur250 cas Mac M2/24 Go : médiane417 ms, p951953 ms,164 cas sous1 s. Sur les mêmes100 cas : BF1684/100 contre Q482/100 ; médianes418/407 ms,68 cas sous1 s dans les deux profils. Le gain Q4 observé est surtout la mémoire ; le16 bits reste retenu. Voir le [rapport expérimental complet](/Users/guillaumegaillard/Documents/ChatGPT/decision-bench/bench1000/RAPPORT-MAC-Q4.md).
+Sur250 cas Mac M2/24 Go : médiane417 ms, p951953 ms,164 cas sous1 s. Sur les mêmes100 cas : BF1684/100 contre Q482/100 ; médianes418/407 ms,68 cas sous1 s dans les deux profils. Le gain Q4 observé est surtout la mémoire ; le16 bits reste retenu. Voir le rapport expérimental local `RAPPORT-MAC-Q4.md`.
 
 ## Intégration
 
