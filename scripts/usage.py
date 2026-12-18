@@ -120,14 +120,29 @@ def digest(connection, value):
     return hmac.new(salt.encode(), encoded(value), hashlib.sha256).hexdigest()[:32]
 
 
+def mask_credentials(text, replacement):
+    """Shared by the standalone usage hook and the CLI/MCP evidence formatter."""
+    # Headers may contain a scheme, whitespace or multiple cookies.
+    text = re.sub(r'''(?i)\b(?:authorization|cookie|set-cookie)\b["']?[ \t]*[:=][^\r\n]*''',
+                  replacement, text)
+    text = re.sub(r'(?i)\b(?:bearer|basic)[ \t]+\S+', replacement, text)
+    text = re.sub(r'(?i)\b([a-z][a-z0-9+.-]{0,31}://)[^/\s?#@]+@', r'\1' + replacement + '@', text)
+    # Consume a whole quoted value, even when a line ends before its closing quote.
+    text = re.sub(
+        r'''(?ix)\b(?:[\w-]{1,64}[_-])?(?:authorization|password|passwd|secret|token|api[_-]?key)\b'''
+        r'''["']?(?:[ \t]*[:=][ \t]*|[ \t]+)'''
+        r'''(?:"(?:\\[^\r\n]|[^"\\\r\n])*"?|'(?:\\[^\r\n]|[^'\\\r\n])*'?|\S+)''',
+        replacement, text)
+    return re.sub(r'\b(?:sk-[\w-]{12,}|gh[pousr]_\w{12,}|github_pat_\w+|AKIA[A-Z0-9]{16})\b',
+                  replacement, text)
+
+
 def instruction(text):
     if not isinstance(text, str):
         return None
     text = re.sub(r'```.*?(?:```|$)', '[CODE]', text, flags=re.S)
     text = re.sub(r'-----BEGIN .*?(?:-----END [^-]+-----|$)', '[KEY]', text, flags=re.S)
-    text = re.sub(r'(?i)\b(?:bearer|basic)\s+\S+', '[AUTH]', text)
-    text = re.sub(r'''(?ix)\b(?:authorization|password|passwd|secret|token|api[_-]?key)\b[\s"':=]+(?:"[^"]*"|'[^']*'|\S+)''', '[SECRET]', text)
-    text = re.sub(r'\b(?:sk-[\w-]{12,}|gh[pousr]_[\w]{12,}|github_pat_\w+|AKIA[A-Z0-9]{16})\b', '[SECRET]', text)
+    text = mask_credentials(text, '[SECRET]')
     text = re.sub(r'https?://\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:/[^\s]+)+', '[PRIVATE]', text)
     text = re.sub(r'`[^`]*`', '[CODE]', text)
     return ' '.join(text.split())[:280]
